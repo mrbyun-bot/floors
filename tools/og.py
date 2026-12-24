@@ -1,11 +1,11 @@
-"""산마다 공유 그림을 만든다. 먼저 npm run build 와 npm run dev 가 필요하다."""
-import json, os
+"""산마다 공유 그림을 첫 화면 그대로 찍는다. npm run dev 를 켠 뒤 돌린다."""
+import io, json, os
+from PIL import Image
 from playwright.sync_api import sync_playwright
 os.makedirs('site/og', exist_ok=True)
+CSS = 'header,h1,.lead,.ctl{display:none!important}main{max-width:none}#wall{height:630px!important;margin:0!important;--tower:170px!important}#num{left:48px!important;top:36px!important}#num b{font-size:240px!important}#num span{font-size:76px!important}#where{font-size:34px!important;margin-top:18px!important}#foot{font-size:26px!important;padding:0 40px 18px 48px!important}#man{transform:scale(1.9);transform-origin:50% 100%}.mk{font-size:15px!important}'
 with sync_playwright() as p:
-    b = p.chromium.launch(); g = b.new_page(viewport={'width':1200,'height':630})
+    b = p.chromium.launch(); g = b.new_page(viewport={'width': 1200, 'height': 630}, reduced_motion='reduce')
     for m in json.load(open('data/mountains.json')):
-        L=m['p'][-1][0]; B=m['p'][0][1]; hi=max(q[1]-B for q in m['p'])
-        d='M0 630L'+'L'.join(f"{q[0]/L*1200:.0f} {560-max(0,q[1]-B)/hi*330:.0f}" for q in m['p'])+'L1200 630Z'
-        g.set_content(f'''<body style="margin:0;background:#eef0ec;font-family:'Noto Sans KR','Noto Sans CJK KR',sans-serif;color:#234a41"><svg width=1200 height=630 style="position:absolute"><path fill="#3f6f63" d="{d}"/></svg><div style="position:absolute;left:60px;top:36px;font-size:44px;font-weight:700;color:#1c2421">{m['name']}, {m['start']}에서</div><div style="position:absolute;left:52px;top:80px;font-size:230px;font-weight:800;letter-spacing:-10px;line-height:1.15">{m['floors']}<span style="font-size:80px;letter-spacing:0">층</span></div><div style="position:absolute;left:60px;bottom:26px;font-size:32px;color:#fff">몇 층짜리 산</div></body>''')
-        g.screenshot(path=f"site/og/{m['id']}.png")
+        g.goto(f"http://localhost:4174/floors/m/{m['id']}/"); g.add_style_tag(content=CSS); g.wait_for_timeout(60)
+        Image.open(io.BytesIO(g.screenshot())).convert('P', palette=Image.ADAPTIVE, colors=96).save(f"site/og/{m['id']}.png")

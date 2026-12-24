@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
-import { calls, fact, lead, josa } from '../scripts/lib.mjs'
+import { calls, change, fact, lead, josa, span, twin } from '../scripts/lib.mjs'
 import { at, clock, minutes, tripText } from '../site/core.js'
 test('정상까지 오르는 산만 센다', () => {
   const a = (...names) => ({ names })
@@ -24,4 +24,11 @@ test('조사를 받침에 맞춘다', () => { assert.equal(josa('아차산', '�
 test('산 자료가 말이 된다', { skip: !existsSync('data/mountains.json') }, () => {
   const m = JSON.parse(readFileSync('data/mountains.json')); assert.ok(m.length >= 20); assert.equal(new Set(m.map((x) => x.id)).size, m.length)
   for (const x of m) { assert.ok(x.floors > 10 && x.floors < 600, x.name); assert.ok(x.km > .5 && x.km < 14, x.name); assert.ok(Math.abs(x.p.at(-1)[2] - x.floors) < 2, x.name); assert.ok(x.steep > 2 && x.steep < 45, x.name) }
+})
+test('같은 시간이라고 한 두 산 가운데 높이 차이가 가장 큰 짝을 찾는다', () => {
+  const M = [['가산', 100], ['나산', 190], ['다산', 400]].map(([name, floors]) => ({ name, floors })), t = (min, max = min) => ({ min, max })
+  const q = [{ slug: 's', answers: [{ ai: 'openai/x', names: ['가산', '나산', '다산'], times: { 가산: t(120), 나산: t(120), 다산: t(300) } }] }]
+  const w = twin(q, M); assert.deepEqual([w.low.name, w.high.name, w.ai], ['가산', '나산', 'ChatGPT']); assert.equal(twin([], M), null); assert.equal(span(t(90, 120)), '1시간 30분에서 2시간')
+  const c = change({ answers: [{ names: ['가산', '나산'] }] }, { answers: [{ names: ['나산', '다산 둘레길', '다산'] }, { names: ['가산 폭포'] }] }, M)
+  assert.deepEqual([c.fresh.map((m) => m.name), c.gone.map((m) => m.name)], [['가산'], []])
 })

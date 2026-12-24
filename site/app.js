@@ -4,23 +4,25 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('floors-' 
 let home = Math.min(70, Math.max(2, Number(store.get('home')) || 15)), sec = store.get('sec')
 if (!Number.isInteger(sec?.s) || !Number.isInteger(sec?.home)) sec = null
 
-const go = $('go'), clip = $('clip'), mark = $('mark'), ys = D.ys
+const go = $('go'), clip = $('clip'), ys = D.ys, H0 = D.base
 function move() {
   const t = go.value / 1000, a = at(m.p, t), n = Math.round(a.floor), x = t * W
-  clip.setAttribute('width', x); mark.setAttribute('d', `M${Math.min(x, W - 2)} ${ys[a.i - 1] + (ys[a.i] - ys[a.i - 1]) * a.u}V${H}`)
+  const y = ys[a.i - 1] + (ys[a.i] - ys[a.i - 1]) * a.u, up = a.floor / m.floors, fy = H0 - (H0 - ys.at(-1)) * Math.min(1, up)
+  clip.setAttribute('width', x); $('man').style.left = `${t * 100}%`; $('man').style.top = `${y / H * 100}%`; $('man').classList.toggle('end', t > .9)
+  $('lit').style.height = `${Math.min(100, up * 100)}%`; $('line').style.top = `${fy / H * 100}%`
   $('n').textContent = n
-  $('where').textContent = t > .995 ? D.full : t < .005 ? '아직 출발 전입니다' : `${a.km.toFixed(1)}km 걸었을 때까지 오른 높이`
+  $('where').textContent = t > .995 ? D.full : t < .005 ? '출발 전입니다' : `${a.km.toFixed(1)}km 걸어 오른 높이`
   go.setAttribute('aria-valuetext', `${a.km.toFixed(1)}킬로미터 지점, ${n}층`)
 }
 go.oninput = move
 let drag = false
-const pull = (e) => { const r = $('wall').getBoundingClientRect(); go.value = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 1000); move() }
+const pull = (e) => { const r = $('hill').getBoundingClientRect(); go.value = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 1000); move() }
 $('wall').onpointerdown = (e) => { drag = true; pull(e) }
 addEventListener('pointermove', (e) => drag && pull(e)); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { drag = false })
 
 function steps() {
   $('hf').textContent = home + '층'
-  $('trip').textContent = `${tripText(m.floors, home)} 걸어 오르면`; $('from').textContent = `1층에서 ${home}층까지`
+  $('trip').textContent = tripText(m.floors, home)
   document.querySelectorAll('[data-f]').forEach((e) => { e.textContent = tripText(+e.dataset.f, home).replace('한 번보다 적게', '1번 미만') })
   $('fast').innerHTML = sec?.home === home ? `<b class="big">오르는 데만 약 ${clock(Math.max(1, minutes(m.floors, home, sec.s)))}</b>한 번에 ${[sec.s >= 60 && `${Math.floor(sec.s / 60)}분`, sec.s % 60 && `${sec.s % 60}초`].filter(Boolean).join(' ')} 걸린 빠르기로 쉬지 않고 오를 때입니다. 평평한 길을 걷는 시간과 쉬는 시간은 따로 더하세요.` : ''
   store.set('home', home)
@@ -63,4 +65,12 @@ function log() {
   document.querySelectorAll('#list li').forEach((li) => li.classList.toggle('went', went.includes(li.dataset.id)))
 }
 $('done').onclick = () => { went = went.includes(D.id) ? went.filter((x) => x !== D.id) : [...went, D.id]; store.set('went', went); log() }
-steps(); move(); log()
+steps(); log()
+// 자료가 2주 넘게 안 바뀌었으면 화면에서 알린다
+const age = Math.floor((Date.now() - Date.parse(D.week)) / 864e5)
+if (age > 16) { $('old').hidden = false; $('old').textContent = `새 답변을 받지 못해 ${Math.floor(age / 7)}주 전 자료를 보여 드리고 있습니다.` }
+// 처음 열면 등산객이 한 번 올라간다. 만지면 바로 멈춘다
+let touched = false
+for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { touched = true }, { once: true })
+if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash) move()
+else { const t1 = performance.now(), run = (now) => { if (touched) return; const u = Math.min(1, Math.max(0, now - t1) / 2600); go.value = Math.round((u * u * (3 - 2 * u)) * 1000); move(); if (u < 1) requestAnimationFrame(run) }; go.value = 0; move(); requestAnimationFrame(run) }
