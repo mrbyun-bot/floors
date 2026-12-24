@@ -22,3 +22,4 @@ fieldset{border:0;margin:12px 0 0;padding:0 20px;display:flex;flex-wrap:wrap;gap
 @media(max-width:360px){#num b{font-size:84px}#list a{grid-template-columns:6.6em 1fr 5em}}
 @media(min-width:820px){h1{font-size:30px}#wall{height:430px}#num b{font-size:170px;letter-spacing:-9px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}}
 .big{display:block;font-size:26px;line-height:1.4;font-weight:800;color:var(--red)}
+.src{display:block;font-size:15px;color:var(--soft);margin-top:4px}.src a{color:var(--ink)}#list .went strong:first-child::after{content:" 다녀옴";font-size:13px;font-weight:400;color:var(--red)}#list .went .r strong::after{content:none}

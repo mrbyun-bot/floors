@@ -52,4 +52,15 @@ $('share').onclick = async () => {
   try { if (navigator.share) await navigator.share({ title: '몇 층짜리 산', text, url: D.url }); else { await navigator.clipboard.writeText(`${text} ${D.url}`); $('share').textContent = '복사했습니다' } } catch (e) { if (e.name !== 'AbortError') $('share').textContent = '주소창의 주소를 복사해 주세요' }
 }
 document.querySelectorAll('[name=kind]').forEach((r) => { r.onchange = () => { document.querySelectorAll('#list li').forEach((li) => { li.hidden = r.value !== 'all' && !li.dataset.k.split(' ').includes(r.value) }) } })
-steps(); move()
+// 다녀온 산 기록
+let went = (store.get('went') ?? []).filter?.((id) => D.all.some((x) => x[0] === id)) ?? []
+function log() {
+  const on = went.includes(D.id), rows = D.all.filter((x) => went.includes(x[0])), sum = rows.reduce((a, x) => a + x[2], 0)
+  $('done').setAttribute('aria-pressed', on); $('done').classList.toggle('on', on); $('done').textContent = on ? `${D.name} 다녀옴 (누르면 취소)` : `${D.name} 다녀왔어요`
+  $('log').textContent = rows.length ? `지금까지 산 ${rows.length}곳, 모두 약 ${sum.toLocaleString('ko')}층을 오르셨습니다.` : '다녀온 산을 표시해 두면 오른 층수가 쌓입니다. 이 기기에만 저장됩니다.'
+  const max = Math.max(0, ...rows.map((x) => x[2])), nx = rows.length && D.all.find((x) => x[2] > max && !went.includes(x[0]))
+  $('next').hidden = !nx; if (nx) { $('next').href = `${D.up}m/${nx[0]}/`; $('next').textContent = `다음은 ${nx[1]}, ${nx[2]}층` }
+  document.querySelectorAll('#list li').forEach((li) => li.classList.toggle('went', went.includes(li.dataset.id)))
+}
+$('done').onclick = () => { went = went.includes(D.id) ? went.filter((x) => x !== D.id) : [...went, D.id]; store.set('went', went); log() }
+steps(); move(); log()
