@@ -1,0 +1,23 @@
+:root{--wall:#eef0ec;--paint:#3f6f63;--deep:#234a41;--ink:#1c2421;--soft:#4f5b56;--line:#c9d0ca;--red:#a93a25}
+*{box-sizing:border-box}body{margin:0;background:var(--wall);color:var(--ink);font:17px/1.6 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+main,header,footer{max-width:1080px;margin:auto}header{padding:14px 20px 0;font-weight:700}header a{color:inherit;text-decoration:none;display:inline-block;padding:6px 0}
+h1{font-size:23px;line-height:1.42;margin:4px 20px 0;max-width:22em}h2{font-size:21px;line-height:1.4;margin:0 0 6px}p{margin:0}
+.lead{margin:8px 20px 0;max-width:34em}button,input,a{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#wall{position:relative;height:350px;margin-top:12px;touch-action:pan-y;overflow:hidden;cursor:ew-resize}#wall svg{position:absolute;inset:0;width:100%;height:100%}
+#num{position:absolute;left:20px;top:8px;line-height:1;pointer-events:none;color:var(--deep);font-weight:800}#num b{font-size:104px;letter-spacing:-5px;font-variant-numeric:tabular-nums}#num span{font-size:36px;margin-left:8px}
+#where{font-size:16px;color:var(--ink);font-weight:400;margin:10px 0 0;line-height:1.4;max-width:12em}
+#foot{position:absolute;left:0;right:0;bottom:0;padding:8px 20px 6px;background:var(--paint);color:#fff;font-size:15px;display:flex;justify-content:space-between;gap:16px}
+.ctl{background:var(--paint);color:#fff;padding:4px 20px 16px}.ctl label{display:block;font-size:15px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none}input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#a9c3ba}input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#a9c3ba}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:#fff;border:3px solid var(--deep)}input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid var(--deep)}
+section{padding:30px 20px 0}.home{display:flex;align-items:center;gap:10px;margin:12px 0}.home button{width:52px;height:52px;border:2px solid var(--deep);background:none;font-size:26px;line-height:1;border-radius:4px}.home output{font-size:34px;font-weight:800;min-width:92px;text-align:center}
+.ans{font-size:20px;line-height:1.5}.ans b{color:var(--red)}.small{font-size:15px;color:var(--soft);margin-top:8px}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;border:2px solid var(--deep);background:none;border-radius:4px;text-decoration:none;font-weight:700}.btn.on{background:var(--deep);color:#fff}.act{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+#time{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}h3{font-size:18px;margin:0 0 4px}#slope{width:100%;max-width:420px;height:auto;display:block;background:#dfe5df;margin-top:14px}
+.said{list-style:none;margin:0;padding:0}.said li{padding:10px 0;border-bottom:1px solid var(--line)}.said a{font-weight:700}
+fieldset{border:0;margin:12px 0 0;padding:0 20px;display:flex;flex-wrap:wrap;gap:4px 18px}fieldset label{display:inline-flex;align-items:center;gap:7px;min-height:44px}fieldset input{width:20px;height:20px;accent-color:var(--deep)}
+#list{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}#list a{min-height:64px;display:grid;grid-template-columns:7.2em 1fr 5.4em;gap:10px;align-items:center;text-decoration:none;border-bottom:1px solid var(--line);padding:8px 20px}#list a:hover,#list [aria-current]{background:#dbe3dc}
+#list strong{display:block}#list small{display:block;color:var(--soft);font-size:14px;line-height:1.35}#list svg{width:100%;height:40px;display:block}#list .r{text-align:right}#list .r strong{font-size:19px;font-weight:800}
+.wide{padding-left:0;padding-right:0}.wide>h2,.wide>p{padding:0 20px}footer{padding:36px 20px 44px;font-size:14px;color:var(--soft)}footer p+p{margin-top:8px}footer a{color:var(--ink)}[hidden]{display:none!important}
+@media(max-width:360px){#num b{font-size:84px}#list a{grid-template-columns:6.6em 1fr 5em}}
+@media(min-width:820px){h1{font-size:30px}#wall{height:430px}#num b{font-size:170px;letter-spacing:-9px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}}
