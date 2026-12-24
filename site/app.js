@@ -1,4 +1,4 @@
-import { at, clock, minutes, tripText } from './core.js'
+import { at, calls, check, clock, dayText, daysTo, minutes, plan, plus, saturday, tripText } from './core.js'
 const D = JSON.parse(document.getElementById('data').textContent), $ = (i) => document.getElementById(i), m = D.m, W = 1000, H = 430
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floors-' + k)) } catch { return null } }, set(k, v) { try { localStorage.setItem('floors-' + k, JSON.stringify(v)) } catch {} } }
 let home = Math.min(70, Math.max(2, Number(store.get('home')) || 15)), sec = store.get('sec')
@@ -25,16 +25,49 @@ function steps() {
   $('trip').textContent = tripText(m.floors, home)
   document.querySelectorAll('[data-f]').forEach((e) => { e.textContent = tripText(+e.dataset.f, home).replace('한 번보다 적게', '1번 미만') })
   $('fast').innerHTML = sec?.home === home ? `<b class="big">오르는 데만 약 ${clock(Math.max(1, minutes(m.floors, home, sec.s)))}</b>한 번에 ${[sec.s >= 60 && `${Math.floor(sec.s / 60)}분`, sec.s % 60 && `${sec.s % 60}초`].filter(Boolean).join(' ')} 걸린 빠르기로 쉬지 않고 오를 때입니다. 평평한 길을 걷는 시간과 쉬는 시간은 따로 더하세요.` : ''
-  store.set('home', home)
+  store.set('home', home); practice()
 }
 $('dn').onclick = () => { home = Math.max(2, home - 1); steps() }; $('up').onclick = () => { home = Math.min(70, home + 1); steps() }
+
+$('sel').onchange = () => { location.href = `${D.up}m/${$('sel').value}/` }
+
+// 연습표: 가는 날, 지금까지 오른 층수, 오늘 오른 횟수를 이 기기에 적어 둔다
+let P = store.get('plan'); if (!P || !D.all.some((x) => x[0] === P.id) || !/^\d{4}-\d\d-\d\d$/.test(P.date) || !Array.isArray(P.log)) P = null
+const now = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
+const done = () => P.log.reduce((a, x) => a + x.f, 0)
+function practice() {
+  const other = P && P.id !== D.id && D.all.find((x) => x[0] === P.id), mine = P?.id === D.id
+  $('mine').hidden = !other
+  if (other) { const n = daysTo(now(), P.date); $('mine').href = `${D.up}m/${P.id}/#plan`; $('mine').textContent = `${other[1]} ${n > 0 ? `가는 날까지 ${n}일` : n ? '다녀오셨나요?' : '가는 날입니다'}, 계단 ${Math.min(done(), other[2])}/${other[2]}층` }
+  $('days').hidden = mine; $('doing').hidden = !mine
+  const N = Math.min(60, Math.ceil(m.floors / (home - 1))), stairs = (f) => { const k = Math.min(N, Math.floor(f / m.floors * N + 1e-9)); $('stairs').replaceChildren(...Array.from({ length: N }, (_, i) => { const b = document.createElement('i'); b.style.height = `${(i + 1) / N * 100}%`; if (i < k) b.className = 'on'; return b })) }
+  if (!mine) { stairs(0); $('pt').textContent = `가는 날을 고르면 ${m.floors}층을 하루 몇 번씩 나눠 오르면 되는지 알려 드립니다.`; return }
+  const n = daysTo(now(), P.date), f = done(), r = plan(m.floors, home, f, n), today = P.log.filter((x) => x.d === now()).length, low = D.all.filter((x) => x[2] < m.floors).at(-1)
+  $('one').hidden = $('cal').hidden = n <= 0 || !r.left; $('undo').hidden = !P.log.length; $('quit').textContent = n < 0 ? '새로 정하기' : '그만하기'
+  $('pt').innerHTML = n < 0 ? `${dayText(P.date)}에 가기로 하셨습니다. 다녀오셨다면 아래 「내가 오른 산」에 남겨 두세요.` : n === 0 ? `<b class="big">오늘 가는 날입니다</b>계단으로 ${f}층을 올라 두셨습니다. 날씨와 통제 구간을 확인하고 출발하세요.`
+    : !r.left ? `<b class="big">${m.floors}층을 다 올라 두셨습니다</b>${dayText(P.date)}까지 ${n}일 남았습니다.`
+    : `<b class="big">${today ? `오늘 ${today}번 올랐습니다` : `하루 ${r.perDay}번씩 오르면 됩니다`}</b>${dayText(P.date)}까지 ${n}일, 집까지 ${r.trips}번 남았습니다.${today ? ` 하루 ${r.perDay}번씩이면 됩니다.` : ''}${r.much ? ` 하루 ${r.perDay}번은 많습니다. 날을 미루${low ? `거나 <a href="${D.up}m/${low[0]}/">${low[1]} ${low[2]}층</a>부터 가` : ''} 보세요.` : ''}`
+  stairs(f)
+}
+const save = () => { store.set('plan', P); practice() }
+const climb = () => { P.log.push({ d: now(), f: home - 1 }); store.set('plan', P) }
+const start = (date) => { if (!date) return; if (daysTo(now(), date) < 1) { $('ps').textContent = '내일부터의 날짜를 골라 주세요.'; return } P = { id: D.id, date, log: [] }; $('ps').textContent = '이 기기에만 저장됩니다. 쉬엄쉬엄 오르고, 무릎이나 가슴이 아프면 멈추세요.'; save() }
+document.querySelectorAll('[data-d]').forEach((b) => { b.onclick = () => start(plus(saturday(now()), b.dataset.d === 'next' ? 7 : 0)) })
+$('date').min = plus(now(), 1); $('date').onchange = () => start($('date').value)
+$('one').onclick = () => { climb(); practice() }; $('undo').onclick = () => { P.log.pop(); save() }; $('quit').onclick = () => { P = null; save() }
+$('cal').onclick = () => {
+  const d = (s) => s.replaceAll('-', ''), r = plan(m.floors, home, done(), daysTo(now(), P.date))
+  const t = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//floors//ko', 'BEGIN:VEVENT', `UID:${P.id}-${d(P.date)}@floors`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;VALUE=DATE:${d(P.date)}`, `DTEND;VALUE=DATE:${d(plus(P.date, 1))}`, `SUMMARY:${D.name} 가는 날 (약 ${m.floors}층)`, `DESCRIPTION:전날까지 우리 집 계단 하루 ${r.perDay}번`, `URL:${D.url}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:내일 산에 갑니다', 'TRIGGER:-PT5H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'text/calendar' })); a.download = `${D.name} 가는 날.ics`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3)
+  $('ps').textContent = '달력 파일을 받았습니다. 열면 전날 저녁 7시에 알려 주는 일정이 들어갑니다.'
+}
 
 let t0 = 0, tick
 $('tm').onclick = () => {
   if (!t0) { t0 = Date.now(); $('tm').classList.add('on'); const f = () => { const s = Math.floor((Date.now() - t0) / 1000); $('tm').textContent = `${home}층 도착 (${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')})` }; f(); tick = setInterval(f, 500); $('fast').textContent = ''; $('dn').disabled = $('up').disabled = true; return }
   const s = Math.round((Date.now() - t0) / 1000); clearInterval(tick); t0 = 0; $('tm').classList.remove('on'); $('tm').textContent = '다시 재기'; $('dn').disabled = $('up').disabled = false
   if (s < (home - 1) * 3) { $('fast').textContent = `${s}초는 계단으로 ${home}층까지 오르기에 너무 짧습니다. 1층에서 누르고 ${home}층에서 다시 눌러 주세요.`; return }
-  sec = { home, s }; store.set('sec', sec); steps()
+  sec = { home, s }; store.set('sec', sec); if (P?.id === D.id) climb(); steps()
 }
 
 let on = false
@@ -66,9 +99,23 @@ function log() {
 }
 $('done').onclick = () => { went = went.includes(D.id) ? went.filter((x) => x !== D.id) : [...went, D.id]; store.set('went', went); log() }
 steps(); log()
-// 자료가 2주 넘게 안 바뀌었으면 화면에서 알린다
-const age = Math.floor((Date.now() - Date.parse(D.week)) / 864e5)
-if (age > 16) { $('old').hidden = false; $('old').textContent = `새 답변을 받지 못해 ${Math.floor(age / 7)}주 전 자료를 보여 드리고 있습니다.` }
+// 이번 주 답변이 새로 나왔는지 확인한다. 늦거나 비었거나 실패하면 그대로 알리고, 저장해 둔 답변을 계속 보여 준다
+const age = Math.floor((Date.now() - Date.parse(D.week)) / 864e5), kept = `${D.week}에 측정한 답변을 보여 드립니다.${age > 16 ? ` ${Math.floor(age / 7)}주 전 자료입니다.` : ''}`
+async function live() {
+  const say = (t, again) => { $('live').textContent = t; $('retry').hidden = !again }, stop = new AbortController()
+  say('새 답변이 나왔는지 확인하고 있습니다.')
+  const slow = setTimeout(() => say(`응답이 늦어지고 있습니다. 그동안 ${kept}`), 3e3), end = setTimeout(() => stop.abort(), 1e4)
+  try {
+    const r = await fetch('https://raw.githubusercontent.com/mrbyun-bot/ask-again/main/data/mountain.json', { signal: stop.signal }); if (!r.ok) throw r.status
+    const c = check(await r.json(), D.week)
+    if (c.state === 'empty') return say(`받은 답변이 비어 있어 ${kept}`, true)
+    if (c.state === 'same') return say(kept)
+    const L = D.all.filter((x) => c.answers.some((a) => calls(x[1], a))); if (!L.length) return say(`새 답변에 정상까지 가는 산이 없어 ${kept}`, true)
+    $('now').replaceChildren(...L.flatMap((x, i) => { const a = document.createElement('a'); a.href = `${D.up}m/${x[0]}/`; a.textContent = `${x[1]} ${x[2]}층`; return i ? [', ', a] : [a] })); $('diff')?.remove()
+    say(`방금 받은 ${c.week} 측정 답변으로 바꿨습니다.`)
+  } catch (e) { say(`${e?.name === 'AbortError' ? '10초 안에 응답이 없어' : '새 답변을 받지 못해'} ${kept}`, true) } finally { clearTimeout(slow); clearTimeout(end) }
+}
+$('retry').onclick = live; live()
 // 처음 열면 등산객이 한 번 올라간다. 만지면 바로 멈춘다
 let touched = false
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { touched = true }, { once: true })
