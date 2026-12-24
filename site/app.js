@@ -2,6 +2,7 @@ import { at, clock, minutes, tripText } from './core.js'
 const D = JSON.parse(document.getElementById('data').textContent), $ = (i) => document.getElementById(i), m = D.m, W = 1000, H = 430
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floors-' + k)) } catch { return null } }, set(k, v) { try { localStorage.setItem('floors-' + k, JSON.stringify(v)) } catch {} } }
 let home = Math.min(70, Math.max(2, Number(store.get('home')) || 15)), sec = store.get('sec')
+if (!Number.isInteger(sec?.s) || !Number.isInteger(sec?.home)) sec = null
 
 const go = $('go'), clip = $('clip'), mark = $('mark'), ys = D.ys
 function move() {
@@ -21,7 +22,7 @@ function steps() {
   $('hf').textContent = home + '층'
   $('trip').textContent = `${tripText(m.floors, home)} 걸어 오르면`; $('from').textContent = `1층에서 ${home}층까지`
   document.querySelectorAll('[data-f]').forEach((e) => { e.textContent = tripText(+e.dataset.f, home).replace('한 번보다 적게', '1번 미만') })
-  $('fast').textContent = sec?.home === home ? `한 번에 ${sec.s >= 60 ? `${Math.floor(sec.s / 60)}분 ` : ''}${sec.s % 60}초 걸리셨습니다. 이 빠르기로 쉬지 않고 오르기만 해도 약 ${clock(Math.max(1, minutes(m.floors, home, sec.s)))}입니다. 평평한 길을 걷는 시간과 쉬는 시간은 따로 더하세요.` : ''
+  $('fast').innerHTML = sec?.home === home ? `<b class="big">오르는 데만 약 ${clock(Math.max(1, minutes(m.floors, home, sec.s)))}</b>한 번에 ${[sec.s >= 60 && `${Math.floor(sec.s / 60)}분`, sec.s % 60 && `${sec.s % 60}초`].filter(Boolean).join(' ')} 걸린 빠르기로 쉬지 않고 오를 때입니다. 평평한 길을 걷는 시간과 쉬는 시간은 따로 더하세요.` : ''
   store.set('home', home)
 }
 $('dn').onclick = () => { home = Math.max(2, home - 1); steps() }; $('up').onclick = () => { home = Math.min(70, home + 1); steps() }

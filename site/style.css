@@ -21,3 +21,4 @@ fieldset{border:0;margin:12px 0 0;padding:0 20px;display:flex;flex-wrap:wrap;gap
 .wide{padding-left:0;padding-right:0}.wide>h2,.wide>p{padding:0 20px}footer{padding:36px 20px 44px;font-size:14px;color:var(--soft)}footer p+p{margin-top:8px}footer a{color:var(--ink)}[hidden]{display:none!important}
 @media(max-width:360px){#num b{font-size:84px}#list a{grid-template-columns:6.6em 1fr 5em}}
 @media(min-width:820px){h1{font-size:30px}#wall{height:430px}#num b{font-size:170px;letter-spacing:-9px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}}
+.big{display:block;font-size:26px;line-height:1.4;font-weight:800;color:var(--red)}
