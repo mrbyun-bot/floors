@@ -15,11 +15,21 @@ GenRank.com에서 "초보자에게 가장 좋은 등산 코스는?"에 대한 AI
 - 계단을 한 번 올라 시간을 재면, 그 빠르기로 산을 오르는 데 걸리는 시간을 어림합니다.
 - 가장 가파른 구간의 기울기를 휴대폰을 기울여 느껴 봅니다.
 
-## 자료가 흐르는 길
+## GenRank API를 쓰는 곳
 
-1. [ask-again](https://github.com/mrbyun-bot/ask-again) 저장소의 `mountain` 작업이 매주 월요일 GenRank API v2 `/questions/{slug}/results`로 산 질문 5개를 받습니다. `response_text`에서 "완만", 해발 높이, 오르는 높이를 말했는지 세고 `entities`에서 산 이름을 가져옵니다. 답변 전문은 저장하지 않습니다.
-2. 이 저장소가 그 결과를 가져와(`npm run pull`) 정적 페이지를 만듭니다. 그래서 키가 필요 없습니다.
-3. 층수는 `tools/`가 미리 계산합니다. OpenStreetMap 길에서 출발점과 정상을 잇는 짧은 길을 찾고, Terrain Tiles 고도로 오르막을 더해 한 층 2.8m로 나눕니다.
+`scripts/collect.mjs`가 `GET /api/v2/questions/{slug}/results?language=ko`를 질문 5개에 대해 부릅니다(일주일에 5건).
+
+| 응답 필드 | 쓰는 곳 |
+|---|---|
+| `responses[].response_text` | "완만"이라고 했는지, 해발 높이와 오르는 높이를 숫자로 말했는지 셉니다. 전문은 저장하지 않습니다 |
+| `responses[].entities[].name` | 어느 AI가 어느 산을 꼽았는지. 둘레길만 권한 답은 뺍니다 |
+| `responses[].model_id`, `week_start` | AI 이름과 측정 주 표시 |
+
+질문: `mountain-trails-beginners-ko`, `mountains-hiking-ko`, `travel-mountains-best-general`, `travel-mountains-best-general-2`, `hiking-destinations-breathtaking-ko`
+
+API 키는 [ask-again](https://github.com/mrbyun-bot/ask-again) 저장소 한 곳에만 두었습니다. 그곳의 `mountain` 작업이 같은 코드로 매주 월요일 자료를 받고, 이 저장소는 `npm run pull`로 결과를 가져와 다시 배포합니다.
+
+층수는 `tools/`가 미리 계산합니다. OpenStreetMap 길에서 출발점과 정상을 잇는 짧은 길을 찾고, Terrain Tiles 고도로 오르막을 더해 한 층 2.8m로 나눕니다.
 
 ## 어림값의 한계
 
@@ -31,7 +41,8 @@ GenRank.com에서 "초보자에게 가장 좋은 등산 코스는?"에 대한 AI
 
 ```
 npm test
-npm run dev    # http://localhost:4174/floors/
+npm run dev    # http://localhost:4174/floors/ (키 없이 됩니다)
+GENRANK_API_KEY=내_키 npm run collect    # 답변을 직접 새로 받을 때
 ```
 
 ## 출처
