@@ -38,3 +38,18 @@ export function calls(name, answer) {
     return new RegExp(`(^|[^가-힣])${name}($|[^가-힣]|정상|성곽)`).test(x)
   })
 }
+// 휴대폰 움직임에서 걸음을 센다. 중력을 뺀 세기가 문턱을 넘었다가 다시 내려오면 한 걸음, 0.3초 안에는 한 번만.
+export function stepper(limit = 1.1) {
+  let mean, low, last = -1e9, prev, ready = true
+  return (g, t) => {
+    if (mean === undefined) { mean = low = g; prev = t; return false }
+    const dt = Math.min(200, t - prev); prev = t
+    mean += (g - mean) * dt / (dt + 900); low += (g - low) * dt / (dt + 60)
+    const v = low - mean
+    if (v < 0) ready = true
+    if (ready && v > limit && t - last > 300) { ready = false; last = t; return true }
+    return false
+  }
+}
+// 실제로 오른 층수를 알게 되면 한 층 걸음 수를 그 사람에게 맞춘다
+export const perFloor = (steps, floors, old = 19) => { const n = Math.round(steps / floors); return steps > 0 && n >= 10 && n <= 32 ? n : old }
