@@ -30,3 +30,23 @@ export function change(first, last, M) {
   const now = has(first.answers); if (!last) return { now, fresh: [], gone: [] }
   const old = has(last.answers); return { now, fresh: now.filter((m) => !old.includes(m)), gone: old.filter((m) => !now.includes(m)) }
 }
+
+// 계단을 오르는 동안 들려줄 말: 산길의 어디쯤인지(지도와 고도)와, AI가 답변에서 그 산을 두고 쓴 말(GenRank.com)
+const WORD = { 완만: '완만하다', 가파: '가파르다', 초보: '초보', 입문: '입문' }
+export const about = (name, questions) => {
+  const seen = new Set(), L = []
+  for (const q of questions) for (const a of q.answers) {
+    const ai = aiName(a.ai), w = WORD[a.say?.[name]], t = calls(name, a) && a.times?.[name]
+    if (w && !seen.has(ai + w)) { seen.add(ai + w); L.push({ ai, word: w, text: `${josa(ai, '은', '는')} 이 산을 말하며 “${w}”는 말을 썼습니다`.replace('“초보”는', '“초보”라는').replace('“입문”는', '“입문”이라는') }) }
+    if (t && !seen.has(ai + 't')) { seen.add(ai + 't'); L.push({ ai, text: `${josa(ai, '은', '는')} 약 ${span(t)}이라고 했습니다` }) }
+  }
+  return L
+}
+export function guide(m, questions, floorAt) {
+  const out = new Map(), put = (f, text) => { while (out.has(f)) f++; if (f < m.floors) out.set(f, text) }
+  out.set(m.floors, `${m.name} 높이를 다 올랐습니다`)
+  put(Math.round(m.floors / 2), '절반을 올랐습니다')
+  put(Math.max(1, Math.round(floorAt(m.steepAt))), `산길에서 가장 가파른 곳입니다. 기울기는 약 ${Math.round(m.steep)}도입니다`)
+  about(m.name, questions).slice(0, 8).forEach((x, i) => put(2 + i * 3, x.text))
+  return [...out].sort((a, b) => a[0] - b[0])
+}

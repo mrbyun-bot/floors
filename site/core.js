@@ -9,6 +9,9 @@ export function at(p, t) {
   return { km: x / 1000, floor: a[2] + (b[2] - a[2]) * u, i, u }
 }
 
+// 거꾸로, 그만큼 올랐을 때 산길로는 몇 km 지점인지
+export function kmAt(p, floor) { const i = p.findIndex((q) => q[2] >= floor); if (i < 1) return (i < 0 ? p.at(-1) : p[0])[0] / 1000; const a = p[i - 1], b = p[i]; return (a[0] + (b[0] - a[0]) * (floor - a[2]) / (b[2] - a[2] || 1)) / 1000 }
+
 // 산에 가는 날까지 우리 집 계단으로 같은 높이를 나눠 오르는 연습표. days는 오늘부터 가기 전날까지 날수입니다.
 export function plan(floors, home, done, days) {
   const left = Math.max(0, floors - done), trips = Math.ceil(left / (home - 1)), perDay = Math.ceil(trips / Math.max(1, days))

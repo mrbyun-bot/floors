@@ -1,5 +1,5 @@
-import { at, clock, dayText, daysTo, minutes, perFloor, plan, plus, saturday, tripText } from './core.js'
-import { live } from './live.js'
+import { card } from './card.js'
+import { at, clock, dayText, daysTo, kmAt, minutes, perFloor, plan, plus, saturday, tripText } from './core.js'
 import { walker } from './walk.js'
 const D = JSON.parse(document.getElementById('data').textContent), $ = (i) => document.getElementById(i), m = D.m, W = 1000, H = 430
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floors-' + k)) } catch { return null } }, set(k, v) { try { localStorage.setItem('floors-' + k, JSON.stringify(v)) } catch {} } }
@@ -45,7 +45,7 @@ function practice() {
   const N = Math.min(60, Math.ceil(m.floors / (home - 1))), stairs = (f) => { const k = Math.min(N, Math.floor(f / m.floors * N + 1e-9)); $('stairs').replaceChildren(...Array.from({ length: N }, (_, i) => { const b = document.createElement('i'); b.style.height = `${(i + 1) / N * 100}%`; if (i < k) b.className = 'on'; return b })) }
   if (!mine) { stairs(loose); $('pt').innerHTML = `${loose ? `<b class="big">지금까지 ${loose}층을 올랐습니다</b>` : ''}가는 날을 고르면 ${m.floors}층을 하루 몇 번씩 나눠 오르면 되는지 알려 드립니다.`; return }
   const n = daysTo(now(), P.date), f = done(), r = plan(m.floors, home, f, n), today = P.log.filter((x) => x.d === now()).length, low = D.all.filter((x) => x[2] < m.floors).at(-1)
-  $('one').hidden = $('cal').hidden = n <= 0 || !r.left; $('undo').hidden = !P.log.length; $('quit').textContent = n < 0 ? '새로 정하기' : '그만하기'
+  $('one').hidden = $('cal').hidden = n <= 0 || !r.left; $('undo').hidden = $('card').hidden = !P.log.length; $('quit').textContent = n < 0 ? '새로 정하기' : '그만하기'
   $('pt').innerHTML = n < 0 ? `${dayText(P.date)}에 가기로 하셨습니다. 다녀오셨다면 아래 「내가 오른 산」에 남겨 두세요.` : n === 0 ? `<b class="big">오늘 가는 날입니다</b>계단으로 ${f}층을 올라 두셨습니다. 날씨와 통제 구간을 확인하고 출발하세요.`
     : !r.left ? `<b class="big">${m.floors}층을 다 올라 두셨습니다</b>${dayText(P.date)}까지 ${n}일 남았습니다.`
     : `<b class="big">${today ? `오늘 ${today}번 올랐습니다` : `하루 ${r.perDay}번씩 오르면 됩니다`}</b>${dayText(P.date)}까지 ${n}일, 집까지 ${r.trips}번 남았습니다.${today ? ` 하루 ${r.perDay}번씩이면 됩니다.` : ''}${r.much ? ` 하루 ${r.perDay}번은 많습니다. 날을 미루${low ? `거나 <a href="${D.up}m/${low[0]}/">${low[1]} ${low[2]}층</a>부터 가` : ''} 보세요.` : ''}`
@@ -69,13 +69,15 @@ $('cal').onclick = () => {
 // 지금 올라가기: 오른 층수를 연습표에 더하고, 걸린 시간으로 내 빠르기를 잰다
 let per = Math.min(32, Math.max(10, Number(store.get('per')) || 19))
 const walk = walker({
-  $, goal: m.floors, name: D.name, per: () => per, before: () => (P?.id === D.id ? done() : 0),
+  $, goal: m.floors, name: D.name, guide: new Map(D.guide), where: (f) => `산길로는 ${kmAt(m.p, f).toFixed(1)}km 지점`, per: () => per, before: () => (P?.id === D.id ? done() : 0),
   save({ floors, seconds, steps: n }) {
     per = perFloor(n, floors, per); store.set('per', per)
     if (seconds >= floors * 3) { sec = { home: floors + 1, s: seconds }; store.set('sec', sec) }
     climb(floors); steps(); $('plan').scrollIntoView({ block: 'start' })
   },
 })
+$('try').onclick = () => { const L = D.guide.slice(0, 4), S = window.speechSynthesis; if (!S) { $('try').textContent = '이 기기는 소리로 읽지 못합니다'; return } S.cancel(); for (const [f, t] of L) { const u = new SpeechSynthesisUtterance(`${f}층. ${t}`); u.lang = 'ko-KR'; S.speak(u) } }
+$('card').onclick = async () => { const r = await card({ name: D.name, goal: m.floors, up: done(), gentle: D.gentle, week: D.week, url: D.url }); if (r) $('ps').textContent = r }
 $('walkgo').onclick = $('tm').onclick = walk
 
 let on = false
@@ -107,7 +109,6 @@ function log() {
 }
 $('done').onclick = () => { went = went.includes(D.id) ? went.filter((x) => x !== D.id) : [...went, D.id]; store.set('went', went); log() }
 steps(); log()
-live(D, $)
 // 처음 열면 등산객이 한 번 올라간다. 만지면 바로 멈춘다
 let touched = false
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { touched = true }, { once: true })
