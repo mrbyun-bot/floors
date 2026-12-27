@@ -42,6 +42,32 @@ API 키는 [ask-again](https://github.com/mrbyun-bot/ask-again) 저장소 한 �
 
 층수는 `tools/`가 미리 계산합니다. OpenStreetMap 길에서 출발점과 정상을 잇는 짧은 길을 찾고, Terrain Tiles 고도로 오르막을 더해 한 층 2.8m로 나눕니다.
 
+## 코드에서 볼 곳
+
+| 무엇 | 어디 |
+|---|---|
+| 산 33곳의 주소 `/m/achasan/`과 저마다 다른 제목, 설명, 공유 그림 | `scripts/build.mjs`의 `page()`, 그림은 `site/og/achasan.png`처럼 산마다 한 장 |
+| 질문 5개의 주소 `/q/mountain-trails-beginners-ko/` | `scripts/build.mjs`의 `ask()` |
+| 휴대폰과 컴퓨터 배치 | `site/style.css`, 빌드할 때 각 페이지 `<style>`에 들어감 |
+| 늦음, 빈 답변, 오류를 화면에 알리기 | `site/live.js`, 빌드할 때 각 페이지 `<script>`에 들어감 |
+| 매주 새 답변으로 다시 만들기 | `.github/workflows/site.yml`, 월요일 05:30(UTC) |
+| 계단에서 걸음 세기와 들려줄 말 | `site/walk.js`, `site/core.js`의 `stepper()`, `scripts/lib.mjs`의 `guide()` |
+
+산 페이지의 제목은 이렇게 만들어집니다.
+
+```js
+const title = `${m.name} 난이도, ${m.start}에서 아파트 약 ${m.floors}층 높이`
+// 인왕산 난이도, 경복궁역에서 아파트 약 101층 높이
+<meta property="og:image" content="${URL_}og/${m.id}.png">
+```
+
+화면 크기는 세 단계로 나눕니다. 기본은 390px 휴대폰 한 줄입니다.
+
+```css
+@media (max-width: 360px) { /* 작은 휴대폰: 숫자와 아파트를 줄임 */ }
+@media (min-width: 820px) { /* 컴퓨터: 두 줄, 그림을 화면 끝까지 */ }
+```
+
 ## 응답이 늦거나 비었을 때
 
 층수와 산 목록은 미리 만든 페이지에 들어 있어 기다리지 않고 보입니다. 열린 뒤 [`site/live.js`](site/live.js)가(빌드할 때 모든 페이지의 HTML 안에 그대로 들어갑니다) 이번 주 답변이 새로 나왔는지 확인하고, 「이번 주 AI가 초보에게 꼽은 산」 아래에 상태를 적습니다.
