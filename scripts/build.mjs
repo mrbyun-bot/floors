@@ -1,6 +1,6 @@
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
-import { about, change, esc, fact, guide, josa, lead, mentions, span, told, twin } from './lib.mjs'
+import { about, change, esc, fact, guide, josa, lead, mentions, span, told, twin, twinGentle } from './lib.mjs'
 import { at as spot, tripText } from '../site/core.js'
 const URL_ = 'https://mrbyun-bot.github.io/floors/', M = JSON.parse(await readFile('data/mountains.json')), A = JSON.parse(await readFile('data/answers.json'))
 const first = A.questions.find((q) => q.slug === 'mountain-trails-beginners-ko'), week = first.week, F = fact(first)
@@ -13,7 +13,7 @@ const mini = (m) => { const L = m.p.at(-1)[0], b = m.p[0][1], q = m.p.filter((_,
 const top = (m) => m.top === '정상' ? `${m.name} 정상` : `${m.name} ${m.top}`
 const CSS = (await readFile('site/style.css', 'utf8')).replace(/\n+/g, '\n')
 const LIVE = await readFile('site/live.js', 'utf8') // 상태 안내는 페이지 안에 바로 넣는다
-const TW = twin(A.questions, M), WK = change(first, A.last, M)
+const TW = twin(A.questions, M) ?? twinGentle(A.questions, M), WK = change(first, A.last, M)
 const at = (t) => span(t).replace('에서 ', '~')
 // 산 옆에 같은 높이의 아파트를 세운 그림. 뒤 능선도 실제 산의 단면입니다.
 const nice = (n) => [5, 10, 20, 30, 50, 100].find((s) => n / s <= 4.6) ?? 200
@@ -27,8 +27,8 @@ function hero(m) {
 <div id="num"${m.floors > 99 ? ' class="long"' : ''}><b id="n">${m.floors}</b><span>층</span><p id="where">${esc(`${m.start}에서 ${top(m)}까지`)}</p></div><div id="foot"><span>${esc(m.start)}</span><span>${m.top} ${m.ele.toLocaleString('ko')}m</span></div></div>`
 }
 const short = (f) => f.gentle === f.n && !f.climb ? `몇 m를 오르는지 말한 AI는 ${f.n}곳 중 0곳입니다.` : lead(f)
-const chip = (x) => { const L = x.p.at(-1)[0], b = x.p[0][1], T = Math.max(TW.low.p.at(-1)[1] - TW.low.p[0][1], TW.high.p.at(-1)[1] - TW.high.p[0][1]); return `<a href="m/${x.id}/"><svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#2f5f53" d="${path(x.p.map((p) => p[0] / L * 200), x.p.map((p) => 118 - Math.max(0, p[1] - b) / T * 108), 200, 120)}"/></svg><strong>${x.name} ${x.floors}층</strong><span>AI가 말한 시간 약 ${at(TW.t)}</span></a>` }
-const twinBox = (t) => t ? `<section class="twin"><h2>같은 “약 ${at(t.t)}”인데, 오르는 높이는 ${t.r.toFixed(1)}배입니다</h2><p>${josa(t.ai, '은', '는')} 한 답변에서 ${josa(t.low.name, '과', '와')} ${josa(t.high.name, '을', '를')} 똑같이 약 ${at(t.t)}이라고 했습니다. 역에서 오르는 높이를 같은 눈금에 세우면 이렇게 다릅니다.</p><div class="pair">${chip(t.low)}${chip(t.high)}</div><p class="small">${week} 주 답변, <a href="https://www.genrank.com/ko-kr/q/${t.slug}">GenRank.com 질문 보기</a>. AI가 생각한 출발점은 여기서 정한 역과 다를 수 있습니다.</p></section>` : ''
+const chip = (x) => { const L = x.p.at(-1)[0], b = x.p[0][1], T = Math.max(TW.low.p.at(-1)[1] - TW.low.p[0][1], TW.high.p.at(-1)[1] - TW.high.p[0][1]); return `<a href="m/${x.id}/"><svg viewBox="0 0 200 120" preserveAspectRatio="none" aria-hidden="true"><path fill="#2f5f53" d="${path(x.p.map((p) => p[0] / L * 200), x.p.map((p) => 118 - Math.max(0, p[1] - b) / T * 108), 200, 120)}"/></svg><strong>${x.name} ${x.floors}층</strong><span>${TW.t ? `AI가 말한 시간 약 ${at(TW.t)}` : 'AI가 쓴 말 “완만하다”'}</span></a>` }
+const twinBox = (t) => t ? `<section class="twin"><h2>같은 “${t.t ? `약 ${at(t.t)}` : '완만하다'}”인데, 오르는 높이는 ${t.r.toFixed(1)}배입니다</h2><p>${josa(t.ai, '은', '는')} 한 답변에서 ${josa(t.low.name, '과', '와')} ${josa(t.high.name, '을', '를')} ${t.t ? `똑같이 약 ${at(t.t)}이라고 했습니다` : '두고 모두 “완만하다”는 말을 썼습니다'}. 출발하는 곳에서 정상까지 오르는 높이를 같은 눈금에 세우면 이렇게 다릅니다.</p><div class="pair">${chip(t.low)}${chip(t.high)}</div><p class="small">${week} 주 답변, <a href="https://www.genrank.com/ko-kr/q/${t.slug}">GenRank.com 질문 보기</a>. ${t.t ? 'AI가 생각한 출발점은 여기서 정한 곳과 다를 수 있습니다.' : '산길의 한 구간을 두고 한 말일 수 있습니다.'}</p></section>` : ''
 const talk = (m) => { const t = told(m.name, A.questions); return t.length ? `<section><h2>AI는 얼마나 걸린다고 했나</h2><ul class="said">${t.map((x) => `<li><strong>${x.ai}</strong> 약 ${at(x.t)}</li>`).join('')}</ul><p class="small">${week} 주 답변에서 시간을 말한 것만 옮겼습니다. 코스와 왕복 여부가 서로 다를 수 있습니다.${F.climb ? '' : ' 초보 코스 답변 가운데 오르는 높이를 숫자로 말한 것은 없었습니다.'}</p></section>` : '' }
 // 계단에서 들리는 말을 글로도 보여 준다
 const guides = new Map(M.map((m) => [m, guide(m, A.questions, (km) => spot(m.p, Math.min(1, km * 1000 / m.p.at(-1)[0])).floor)]))

@@ -22,6 +22,16 @@ export function twin(questions, M) {
   }
   return best
 }
+// 같은 시간이라고 한 짝이 없는 주에는, 한 답에서 똑같이 "완만하다"고 한 두 산 가운데 가장 다른 짝을 씁니다.
+export function twinGentle(questions, M) {
+  let best = null
+  for (const q of questions) for (const a of q.answers) {
+    const L = M.filter((m) => a.say?.[m.name] === '완만' && calls(m.name, a)).sort((x, y) => x.floors - y.floors); if (L.length < 2) continue
+    const low = L[0], high = L.at(-1), r = high.floors / low.floors
+    if (r >= 1.3 && (!best || r > best.r)) best = { r, low, high, ai: aiName(a.ai), slug: q.slug, week: q.week }
+  }
+  return best
+}
 export const span = ({ min, max }) => { const f = (n) => n < 60 ? `${n}분` : `${Math.floor(n / 60)}시간${n % 60 ? ` ${n % 60}분` : ''}`; return min === max ? f(min) : `${f(min)}에서 ${f(max)}` }
 export const told = (name, questions) => questions.flatMap((q) => q.answers.filter((a) => a.times?.[name] && calls(name, a)).map((a) => ({ ai: aiName(a.ai), t: a.times[name] })))
 // 지난주와 견주어 새로 꼽힌 산과 빠진 산
