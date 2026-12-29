@@ -12,6 +12,7 @@ function move() {
   const y = ys[a.i - 1] + (ys[a.i] - ys[a.i - 1]) * a.u, up = a.floor / m.floors, fy = H0 - (H0 - ys.at(-1)) * Math.min(1, up)
   clip.setAttribute('width', x); $('man').style.left = `${t * 100}%`; $('man').style.top = `${y / H * 100}%`; $('man').classList.toggle('end', t > .9)
   $('lit').style.height = `${Math.min(100, up * 100)}%`; $('line').style.top = `${fy / H * 100}%`
+  for (const e of document.querySelectorAll('.mk')) e.style.visibility = Math.abs(parseFloat(e.style.top) - fy / H * 100) < 3.2 ? 'hidden' : ''   // 빨간 줄이 눈금 글자를 긋고 지나가지 않게
   $('n').textContent = n
   $('where').textContent = t > .995 ? D.full : t < .005 ? '출발 전입니다' : `${a.km.toFixed(1)}km 걸어 오른 높이`
   go.setAttribute('aria-valuetext', `${a.km.toFixed(1)}킬로미터 지점, ${n}층`)
