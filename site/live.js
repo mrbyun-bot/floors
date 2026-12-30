@@ -8,7 +8,7 @@ async function live() {
   const D = JSON.parse($('data').textContent)
   const age = Math.floor((Date.now() - Date.parse(D.week)) / 864e5)
   const kept = `${D.week}에 측정한 답변을 보여 드립니다.${age > 16 ? ` ${Math.floor(age / 7)}주 전 자료입니다.` : ''}`
-  const say = (text, again = false) => { $('live').textContent = text; $('retry').hidden = !again }
+  const say = (text, again = false) => { $('live').textContent = text; for (const e of document.querySelectorAll('[data-live]')) e.textContent = text; $('retry').hidden = !again }
   $('retry').onclick = live
   say('새 답변이 나왔는지 확인하고 있습니다.')
   const stop = new AbortController()

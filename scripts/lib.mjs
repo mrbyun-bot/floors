@@ -47,8 +47,8 @@ export const about = (name, questions) => {
   const seen = new Set(), L = []
   for (const q of questions) for (const a of q.answers) {
     const ai = aiName(a.ai), w = WORD[a.say?.[name]], t = calls(name, a) && a.times?.[name]
-    if (w && !seen.has(ai + w)) { seen.add(ai + w); L.push({ ai, word: w, text: `${josa(ai, '은', '는')} 이 산을 말하며 “${w}”는 말을 썼습니다`.replace('“초보”는', '“초보”라는').replace('“입문”는', '“입문”이라는') }) }
-    if (t && !seen.has(ai + 't')) { seen.add(ai + 't'); L.push({ ai, text: `${josa(ai, '은', '는')} 약 ${span(t)}이라고 했습니다` }) }
+    if (w && !seen.has(ai + w)) { seen.add(ai + w); L.push({ ai, slug: q.slug, word: w, text: `${josa(ai, '은', '는')} 이 산을 말하며 “${w}”는 말을 썼습니다`.replace('“초보”는', '“초보”라는').replace('“입문”는', '“입문”이라는') }) }
+    if (t && !seen.has(ai + 't')) { seen.add(ai + 't'); L.push({ ai, slug: q.slug, text: `${josa(ai, '은', '는')} 약 ${span(t)}이라고 했습니다` }) }
   }
   return L
 }

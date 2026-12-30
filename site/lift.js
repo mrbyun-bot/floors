@@ -18,6 +18,7 @@ function tone(hz, start, long, loud = .16, type = 'sine') {
 const say = (t) => { if (!sound) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'ko-KR'; u.rate = 1.1; speechSynthesis.speak(u) } catch {} }
 const show = (f, way) => { document.querySelector('#led .on').setAttribute('d', lit(face(Math.round(f), way))) }
 const tv = (t) => { $('tv').textContent = t }
+const rest = (doc) => { $('tv').innerHTML = doc.getElementById('tv').innerHTML }
 
 // 문 창으로 층이 지나가고, 높은 건물 꼭대기를 지날 때 이름을 띄운다
 function run(from, to, lines) {
@@ -43,8 +44,10 @@ async function ride(href) {
   if (calm.matches) { location.href = href; return }
   busy = true; const old = read(document), same = new URL(href, location).pathname === location.pathname
   tone(880, 0, .09, .08, 'triangle'); $('lift').classList.add('shut'); tv('문이 닫힙니다'); scrollTo({ top: 0, behavior: 'smooth' })
+  // 3초가 넘으면 기다리는 중이라고 알리고, 8초가 넘거나 끊기면 문을 다시 열고 까닭을 적는다
+  const back = $('tv').innerHTML, slow = setTimeout(() => tv('응답이 늦습니다\n조금만 기다려 주세요'), 3000)
   try {
-    const [doc] = await Promise.all([same ? null : fetch(href, { signal: AbortSignal.timeout(8000) }).then(async (r) => { if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html') }), wait(950)])
+    const [doc] = await Promise.all([same ? null : fetch(href, { signal: AbortSignal.timeout(8000) }).then(async (r) => { if (!r.ok) throw r.status; return new DOMParser().parseFromString(await r.text(), 'text/html') }), wait(950)]); clearTimeout(slow)
     const D = doc ? read(doc) : old; floor = same ? 1 : old.m.floors
     for (const a of document.querySelectorAll('#panel a[data-id]')) a.toggleAttribute('aria-current', a.dataset.id === D.id)
     say(D.m.floors > floor ? '올라갑니다' : '내려갑니다'); await run(floor, D.m.floors, quotes(D))
@@ -53,11 +56,15 @@ async function ride(href) {
       document.querySelector('main').replaceWith(doc.querySelector('main')); document.title = doc.title; history.pushState({}, '', href); $('sel').value = D.id
       dispatchEvent(new Event('floor'))
     }
-    await open(D)
-  } catch { location.href = href } finally { busy = false }
+    await open(D, () => doc ? rest(doc) : ($('tv').innerHTML = back))
+  } catch (e) {
+    clearTimeout(slow); console.warn(e); show(old.m.floors); $('lift').classList.remove('shut'); tv(`${navigator.onLine ? '불러오지 못했습니다' : '인터넷이 끊겼습니다'}\n다시 눌러 주세요`)
+    for (const a of document.querySelectorAll('#panel a[data-id]')) a.toggleAttribute('aria-current', a.dataset.id === old.id)
+    $('sel').value = old.id
+  } finally { busy = false }
 }
-async function open(D) {
-  show(D.m.floors); tone(784, 0, .9); tone(622, .28, 1.3); tv(D.tv); await wait(420); face_(); $('lift').classList.remove('shut'); say(`${D.m.floors}층, ${D.name}입니다`)
+async function open(D, back) {
+  show(D.m.floors); tone(784, 0, .9); tone(622, .28, 1.3); back(); await wait(420); face_(); $('lift').classList.remove('shut'); say(`${D.m.floors}층, ${D.name}입니다`)
 }
 // 문이 열리면 가장 잘 보이는 산 쪽을 본다
 const face_ = () => { const v = $('view'), x = +v.dataset.x - v.clientWidth / 2; v.scrollLeft = x; v.onscroll = () => { if (Math.abs(v.scrollLeft - x) > 30) $('hint').classList.add('gone') } }
@@ -79,6 +86,6 @@ $('mute').onclick = () => { sound = !sound; mute(); try { localStorage.setItem('
 mute(); face_()
 // 친구가 보낸 주소(#ride)로 열면 문이 닫힌 채 1층에서 출발한다
 if (location.hash === '#ride' && !calm.matches) {
-  const D = read(document); busy = true; floor = 1; show(1); $('lift').classList.add('shut'); document.documentElement.classList.remove('wait'); tv(`친구가 ${D.name} 버튼을 눌렀습니다`)
-  await wait(1500); await run(1, D.m.floors, quotes(D)); await open(D); busy = false
+  const D = read(document), quiet = $('tv').innerHTML; busy = true; floor = 1; show(1); $('lift').classList.add('shut'); document.documentElement.classList.remove('wait'); tv(`친구가 ${D.name} 버튼을 눌렀습니다`)
+  await wait(1500); await run(1, D.m.floors, quotes(D)); await open(D, () => { $('tv').innerHTML = quiet }); busy = false
 }
