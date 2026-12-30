@@ -1,27 +1,14 @@
 import { card } from './card.js'
 import { at, clock, dayText, daysTo, kmAt, minutes, perFloor, plan, plus, saturday, tripText } from './core.js'
 import { walker } from './walk.js'
-const D = JSON.parse(document.getElementById('data').textContent), $ = (i) => document.getElementById(i), m = D.m, W = 1000, H = 430
+const $ = (i) => document.getElementById(i)
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('floors-' + k)) } catch { return null } }, set(k, v) { try { localStorage.setItem('floors-' + k, JSON.stringify(v)) } catch {} } }
+
+// 문이 열릴 때마다 그 산의 내용으로 다시 연결한다
+function start() {
+const D = JSON.parse($('data').textContent), m = D.m
 let home = Math.min(70, Math.max(2, Number(store.get('home')) || 15)), sec = store.get('sec')
 if (!Number.isInteger(sec?.s) || !Number.isInteger(sec?.home)) sec = null
-
-const go = $('go'), clip = $('clip'), ys = D.ys, H0 = D.base
-function move() {
-  const t = go.value / 1000, a = at(m.p, t), n = Math.round(a.floor), x = t * W
-  const y = ys[a.i - 1] + (ys[a.i] - ys[a.i - 1]) * a.u, up = a.floor / m.floors, fy = H0 - (H0 - ys.at(-1)) * Math.min(1, up)
-  clip.setAttribute('width', x); $('man').style.left = `${t * 100}%`; $('man').style.top = `${y / H * 100}%`; $('man').classList.toggle('end', t > .9)
-  $('lit').style.height = `${Math.min(100, up * 100)}%`; $('line').style.top = `${fy / H * 100}%`
-  for (const e of document.querySelectorAll('.mk')) e.style.visibility = Math.abs(parseFloat(e.style.top) - fy / H * 100) < 3.2 ? 'hidden' : ''   // 빨간 줄이 눈금 글자를 긋고 지나가지 않게
-  $('n').textContent = n
-  $('where').textContent = t > .995 ? D.full : t < .005 ? '출발 전입니다' : `${a.km.toFixed(1)}km 걸어 오른 높이`
-  go.setAttribute('aria-valuetext', `${a.km.toFixed(1)}킬로미터 지점, ${n}층`)
-}
-go.oninput = move
-let drag = false
-const pull = (e) => { const r = $('hill').getBoundingClientRect(); go.value = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 1000); move() }
-$('wall').onpointerdown = (e) => { drag = true; pull(e) }
-addEventListener('pointermove', (e) => drag && pull(e)); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { drag = false })
 
 function steps() {
   $('hf').textContent = home + '층'
@@ -32,7 +19,6 @@ function steps() {
 }
 $('dn').onclick = () => { home = Math.max(2, home - 1); steps() }; $('up').onclick = () => { home = Math.min(70, home + 1); steps() }
 
-$('sel').onchange = () => { location.href = `${D.up}m/${$('sel').value}/` }
 
 // 연습표: 가는 날, 지금까지 오른 층수, 오늘 오른 횟수를 이 기기에 적어 둔다
 let P = store.get('plan'); if (!P || !D.all.some((x) => x[0] === P.id) || !/^(\d{4}-\d\d-\d\d)?$/.test(P.date) || !Array.isArray(P.log)) P = null
@@ -79,25 +65,13 @@ const walk = walker({
 })
 $('try').onclick = () => { const L = D.guide.slice(0, 4), S = window.speechSynthesis; if (!S) { $('try').textContent = '이 기기는 소리로 읽지 못합니다'; return } S.cancel(); for (const [f, t] of L) { const u = new SpeechSynthesisUtterance(`${f}층. ${t}`); u.lang = 'ko-KR'; S.speak(u) } }
 $('card').onclick = async () => { const r = await card({ name: D.name, goal: m.floors, up: done(), gentle: D.gentle, week: D.week, url: D.url }); if (r) $('ps').textContent = r }
-$('walkgo').onclick = $('tm').onclick = walk
+$('walkgo').onclick = walk
 
-let on = false
-$('tb').onclick = async () => {
-  const no = () => { $('ta').textContent = '이 기기에서는 기울기를 읽지 못했습니다. 위 그림으로 견주어 보세요.' }
-  try {
-    const E = window.DeviceOrientationEvent; if (!E) return no()
-    if (E.requestPermission && await E.requestPermission() !== 'granted') return no()
-    if (on) return; $('ta').textContent = '휴대폰을 바닥에 눕힌 뒤 윗부분을 천천히 들어 올리세요.'
-    let got = false; const goal = Math.round(m.steep)
-    setTimeout(() => got || no(), 2500); on = true
-    addEventListener('deviceorientation', (e) => { if (e.beta == null) return; got = true; const a = Math.round(Math.abs(e.beta)), d = a - goal; $('ta').textContent = Math.abs(d) <= 1 ? `지금 ${a}도, 바로 이 기울기입니다.` : `지금 ${a}도, ${d < 0 ? '조금 더 들어 올리세요.' : '조금 내려 주세요.'}` })
-  } catch { no() }
-}
-$('share').onclick = async () => {
+$('send').onclick = async () => {
   const text = D.share
-  try { if (navigator.share) await navigator.share({ title: '몇 층짜리 산', text, url: D.url }); else { await navigator.clipboard.writeText(`${text} ${D.url}`); $('share').textContent = '복사했습니다' } } catch (e) { if (e.name !== 'AbortError') $('share').textContent = '주소창의 주소를 복사해 주세요' }
+  try { if (navigator.share) await navigator.share({ title: '산 엘리베이터', text, url: D.url + '#ride' }); else { await navigator.clipboard.writeText(`${text} ${D.url}#ride`); $('send').textContent = '복사했습니다' } } catch (e) { if (e.name !== 'AbortError') $('send').textContent = '주소창의 주소를 복사해 주세요' }
 }
-document.querySelectorAll('[name=kind]').forEach((r) => { r.onchange = () => { document.querySelectorAll('#list li').forEach((li) => { li.hidden = r.value !== 'all' && !li.dataset.k.split(' ').includes(r.value) }) } })
+document.querySelectorAll('[name=kind]').forEach((r) => { r.onchange = () => { document.querySelectorAll('#keys li').forEach((li) => { li.hidden = r.value !== 'all' && !li.dataset.k.split(' ').includes(r.value) }) } })
 // 다녀온 산 기록
 let went = (store.get('went') ?? []).filter?.((id) => D.all.some((x) => x[0] === id)) ?? []
 function log() {
@@ -106,12 +80,9 @@ function log() {
   $('log').textContent = rows.length ? `지금까지 산 ${rows.length}곳, 모두 약 ${sum.toLocaleString('ko')}층을 오르셨습니다.` : '다녀온 산을 표시해 두면 오른 층수가 쌓입니다. 이 기기에만 저장됩니다.'
   const max = Math.max(0, ...rows.map((x) => x[2])), nx = rows.length && D.all.find((x) => x[2] > max && !went.includes(x[0]))
   $('next').hidden = !nx; if (nx) { $('next').href = `${D.up}m/${nx[0]}/`; $('next').textContent = `다음은 ${nx[1]}, ${nx[2]}층` }
-  document.querySelectorAll('#list li').forEach((li) => li.classList.toggle('went', went.includes(li.dataset.id)))
+  document.querySelectorAll('#keys li').forEach((li) => li.classList.toggle('went', went.includes(li.dataset.id)))
 }
 $('done').onclick = () => { went = went.includes(D.id) ? went.filter((x) => x !== D.id) : [...went, D.id]; store.set('went', went); log() }
 steps(); log()
-// 처음 열면 등산객이 한 번 올라간다. 만지면 바로 멈춘다
-let touched = false
-for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { touched = true }, { once: true })
-if (matchMedia('(prefers-reduced-motion: reduce)').matches || location.hash) move()
-else { const t1 = performance.now(), run = (now) => { if (touched) return; const u = Math.min(1, Math.max(0, now - t1) / 2600); go.value = Math.round((u * u * (3 - 2 * u)) * 1000); move(); if (u < 1) requestAnimationFrame(run) }; go.value = 0; move(); requestAnimationFrame(run) }
+}
+start(); addEventListener('floor', start)

@@ -8,7 +8,7 @@ export async function card({ name, goal, up, gentle, week, url }) {
   for (let r = 0; r < rows; r++) for (let k = 0; k < 4; k++) box((r + .5) / rows <= up / goal ? '#f6c65b' : '#35535a', 796 + k * 50, 1130 - (r + 1) * h + 5, 38, h - 8)
   say(name, 76, 190, '#f7ecd2'); say(`${goal}층 가운데`, 52, 270, '#a9c3c0', 400); say(`${up}층`, up > 99 ? 230 : 290, 640, '#f6c65b'); say('우리 집 계단으로 올랐습니다', 46, 740, '#f7ecd2')
   if (gentle) { say(`AI ${gentle}곳은 이 산을 말하며`, 44, 900, '#f7ecd2', 400); say('“완만하다”고 했습니다', 54, 975, '#f7ecd2') }
-  say('몇 층짜리 산', 44, 1220, '#ffffff'); say(url.replace('https://', ''), 32, 1270, '#dfece7', 400); say(`AI 답변 출처: GenRank.com, ${week} 측정`, 28, 1312, '#dfece7', 400)
+  say('산 엘리베이터', 44, 1220, '#ffffff'); say(url.replace('https://', ''), 32, 1270, '#dfece7', 400); say(`AI 답변 출처: GenRank.com, ${week} 측정`, 28, 1312, '#dfece7', 400)
   const blob = await new Promise((r) => c.toBlob(r, 'image/png')); if (!blob) return '그림을 만들지 못했습니다.'
   const file = new File([blob], `${name} ${up}층.png`, { type: 'image/png' })
   try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], text: `${name} ${goal}층 가운데 ${up}층을 계단으로 올랐습니다. ${url}` }); return '' } } catch (e) { if (e.name === 'AbortError') return '' }
