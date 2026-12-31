@@ -20,6 +20,12 @@ const talk = (m) => { const t = told(m.name, A.questions); return t.length ? `<s
 const guides = new Map(M.map((m) => [m, guide(m, A.questions, (km) => spot(m.p, Math.min(1, km * 1000 / m.p.at(-1)[0])).floor)]))
 const gentleBy = (m) => new Set(about(m.name, A.questions).filter((x) => x.word === '완만하다').map((x) => x.ai)).size
 const hearList = (L) => `<ol class="hear">${L.map(([f, t]) => `<li><b>${f}층</b><span>${esc(t).replace(/”/g, '”&NoBreak;')}</span></li>`).join('')}</ol>`
+// 같은 질문에서 초보에게 꼽힌 산끼리 오르는 높이를 한 눈금에 세운다
+const bars = (m, up) => {
+  const L = [...WK.now].sort((a, b) => a.floors - b.floors); if (L.length < 2) return ''
+  const lo = L[0], hi = L.at(-1), n = (x) => x.said.find((q) => q.slug === first.slug)?.by.length ?? 0
+  return `<section id="gap"><h2>같은 “초보 추천”인데 ${lo.floors}층부터 ${hi.floors}층까지, ${(hi.floors / lo.floors).toFixed(1)}배 차이</h2><p>초보 코스를 물었을 때 AI가 꼽은 산 ${L.length}곳을 걸어 오르는 높이대로 세웠습니다. 막대를 누르면 그 산으로 갑니다.</p><ol class="bars">${L.map((x) => `<li><a data-ride href="${up}m/${x.id}/"${x === m ? ' aria-current="page"' : ''}><span>${x.name}</span><i><s style="width:${Math.round(x.floors / hi.floors * 100)}%"></s></i><b>${x.floors}층</b><small>AI ${n(x)}곳</small></a></li>`).join('')}</ol><p class="small">${week} 주 답변, <a href="https://www.genrank.com/ko-kr/q/${first.slug}">GenRank.com 질문 보기</a>. 막대 오른쪽 수는 그 산을 꼽은 AI의 수입니다.</p></section>`
+}
 const hear = (m) => `<section id="hear"><h2>계단을 오르면 이런 말이 들립니다</h2><p>한 층마다 층수를, 그 사이에 ${m.name} 산길의 어디쯤인지와 AI가 ${josa(m.name, '을', '를')} 두고 한 말을 들려줍니다. 앞의 숫자는 그때까지 오른 층수입니다.</p>${hearList(guides.get(m).slice(0, 4))}${guides.get(m).length > 4 ? `<details><summary>정상까지 나머지 ${guides.get(m).length - 4}개</summary>${hearList(guides.get(m).slice(4))}</details>` : ''}<div class="act"><button class="btn" id="try">소리로 들어 보기</button></div><p class="small">AI가 한 말의 출처: <a href="https://www.genrank.com/ko-kr/q/${(m.said[0] ?? first).slug}">GenRank.com</a>, ${week} 주 측정. 산길 위치와 기울기는 지도와 고도 자료로 어림했습니다.</p></section>`
 const names = (L, up) => L.map((x) => `<a data-ride href="${up}m/${x.id}/">${x.name} ${x.floors}층</a>`).join(', ')
 const weekly = (up) => `<section id="week"><h2>이번 주 AI가 초보에게 꼽은 산</h2><p id="now">${names(WK.now, up)}</p>${A.last ? `<p class="small" id="diff">지난주(${A.last.week})와 견주면 ${WK.fresh.length ? `${names(WK.fresh, up)}이 새로 들어오고` : '새로 들어온 산은 없고'}, ${WK.gone.length ? `${names(WK.gone, up)}이 빠졌습니다.` : '빠진 산도 없습니다.'}</p>` : ''}<p class="small">매주 월요일에 새 답변으로 바뀝니다. <a href="https://www.genrank.com/ko-kr/q/${first.slug}">GenRank.com에서 답변 보기</a></p><p class="small" id="live" role="status">${week}에 측정한 답변입니다.</p><button class="btn" id="retry" hidden>다시 확인</button></section>`
@@ -44,6 +50,7 @@ function page(m, isHome) {
 <div id="head"><h1>${isHome ? 'AI가 “완만하다”던 산은 몇 층?' : `${m.name}, 걸어 오르면 아파트 ${m.floors}층`}</h1><p class="lead">${isHome ? `${esc(short(F))} <a href="https://www.genrank.com/ko-kr/q/${first.slug}">GenRank.com, ${week} 측정</a>` : esc(`${m.start}에서 ${top(m)}(${m.ele.toLocaleString('ko')}m)까지 편도 약 ${m.km.toFixed(1)}km, 오르는 높이 약 ${m.up.toLocaleString('ko')}m. `) + `<a href="https://www.genrank.com/ko-kr/q/${(m.said[0] ?? first).slug}">AI 답변 보기, GenRank.com</a>`}</p></div>
 ${lift(m, V, M, PICK.includes(m) ? PICK : [...PICK.slice(0, 9), m], up, tvText(m), { fresh: WK.fresh, week, first })}</div>
 <dialog id="walk" aria-labelledby="wp"><div id="walking"><p id="wp"></p><div id="wtower" aria-hidden="true"><i id="wl"></i></div><p id="wbig" role="status"><b id="wn">1</b>층</p><p id="wsay"></p><p id="ws"></p><div class="act"><button class="btn" id="wup">한 층 올라왔어요</button><button class="btn main" id="wend">도착했어요</button></div><button class="wx">그만두기</button></div><div id="arrive" hidden><h2>몇 층까지 올라오셨나요?</h2><p>어림한 층수가 다르면 고쳐 주세요. 다음부터 한 층 걸음 수를 여기에 맞춥니다.</p><div class="home"><button id="am" aria-label="한 층 낮게">−</button><output id="af">1층</output><button id="ap" aria-label="한 층 높게">+</button></div><div class="act"><button class="btn main" id="wsave">기록하기</button></div><button class="wx">기록하지 않기</button></div></dialog><main>
+${bars(m, up)}
 ${practice(m)}
 ${hear(m)}
 ${isHome ? twinBox(TW) : ''}<div class="cols"><div>

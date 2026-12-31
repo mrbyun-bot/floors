@@ -12,6 +12,7 @@ if (!Number.isInteger(sec?.s) || !Number.isInteger(sec?.home)) sec = null
 
 function steps() {
   $('hf').textContent = home + '층'
+  document.querySelectorAll('.hm').forEach((e) => { e.textContent = home + '층' })
   $('trip').textContent = tripText(m.floors, home)
   document.querySelectorAll('[data-f]').forEach((e) => { e.textContent = tripText(+e.dataset.f, home).replace('한 번보다 적게', '1번 미만') })
   $('fast').innerHTML = sec ? `<b class="big">오르는 데만 약 ${clock(Math.max(1, minutes(m.floors, sec.home, sec.s)))}</b>${sec.home}층까지 ${[sec.s >= 60 && `${Math.floor(sec.s / 60)}분`, sec.s % 60 && `${sec.s % 60}초`].filter(Boolean).join(' ')} 걸린 빠르기로 쉬지 않고 오를 때입니다. 평평한 길을 걷는 시간과 쉬는 시간은 따로 더하세요.` : ''
